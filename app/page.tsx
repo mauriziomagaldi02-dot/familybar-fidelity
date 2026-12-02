@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
@@ -9,6 +9,29 @@ export default function LoginPage() {
   const [surname, setSurname] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    // Se il cliente ha già una sessione valida (cookie salvato da una
+    // visita precedente), salta subito al saldo invece di chiedergli
+    // di nuovo tessera e cognome.
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/session", { cache: "no-store" });
+        if (!cancelled && res.ok) {
+          router.replace("/saldo");
+          return;
+        }
+      } catch {
+        // nessuna connessione: mostra comunque il modulo di accesso
+      }
+      if (!cancelled) setCheckingSession(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -34,6 +57,10 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (checkingSession) {
+    return <div className="spinner-page">Caricamento...</div>;
   }
 
   return (

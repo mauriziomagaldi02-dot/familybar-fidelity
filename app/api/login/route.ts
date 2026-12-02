@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyCustomerLogin } from "@/lib/cassaincloud";
-import { createSessionToken, SESSION_COOKIE_NAME } from "@/lib/session";
+import { createSessionToken, SESSION_COOKIE_NAME, SESSION_TTL_MS } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   let body: { cardNumber?: string; surname?: string };
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60 * 12,
+      maxAge: SESSION_TTL_MS / 1000,
     });
     return res;
   } catch (err) {

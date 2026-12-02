@@ -1,7 +1,9 @@
 import { createHmac, timingSafeEqual } from "crypto";
 
 const SECRET = process.env.SESSION_SECRET || "dev-secret-change-me";
-const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 ore
+// Sessione lunga: il cliente apre il link una volta e resta collegato,
+// senza dover reinserire tessera/cognome ogni volta.
+export const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 180; // 180 giorni
 
 export interface SessionPayload {
   idCustomer: string;
