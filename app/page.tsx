@@ -3,6 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+// Tengono il numero tessera e il cognome suggeriti nel modulo anche dopo
+// che la sessione (180gg) è scaduta, così il cliente non deve ricordarseli
+// a memoria: non sono dati di sessione, restano salvati sul dispositivo
+// finché non li cancella lui stesso (o lo storage del browser).
+const LS_CARD_KEY = "marturi_fidelity_last_card";
+const LS_SURNAME_KEY = "marturi_fidelity_last_surname";
+
 export default function LoginPage() {
   const router = useRouter();
   const [cardNumber, setCardNumber] = useState("");
@@ -26,7 +33,17 @@ export default function LoginPage() {
       } catch {
         // nessuna connessione: mostra comunque il modulo di accesso
       }
-      if (!cancelled) setCheckingSession(false);
+      if (!cancelled) {
+        try {
+          const savedCard = window.localStorage.getItem(LS_CARD_KEY);
+          const savedSurname = window.localStorage.getItem(LS_SURNAME_KEY);
+          if (savedCard) setCardNumber(savedCard);
+          if (savedSurname) setSurname(savedSurname);
+        } catch {
+          // storage non disponibile: nessun problema, si inseriscono a mano
+        }
+        setCheckingSession(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -49,6 +66,13 @@ export default function LoginPage() {
       if (!res.ok) {
         setError(data.error || "Accesso non riuscito.");
         return;
+      }
+
+      try {
+        window.localStorage.setItem(LS_CARD_KEY, cardNumber);
+        window.localStorage.setItem(LS_SURNAME_KEY, surname);
+      } catch {
+        // storage non disponibile: non blocca comunque l'accesso
       }
 
       router.push("/saldo");
